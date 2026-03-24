@@ -1,0 +1,13 @@
+tools:
+  list_vms: true
+  get_vm_status: true
+  start_vm: true
+  stop_vm: true
+  reboot_vm: true
+  delete_vm: false
+  list_nodes: true
+  node_status: true
+  list_storage: true
+  list_snapshots: true
+  create_snapshot: true
+  delete_snapshot: false

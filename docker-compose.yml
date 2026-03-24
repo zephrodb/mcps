@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  mcp-proxmox:
+    build: ./custom-servers/proxmox
+    container_name: mcp-proxmox
+    restart: unless-stopped
+    volumes:
+      - ./config/proxmox/config.yaml:/app/config.yaml:ro
+      - ./custom-servers/proxmox/tools.yaml:/app/tools.yaml:ro
+    networks:
+      - mcp-net
+
+  mcp-netbox:
+    build: ./custom-servers/netbox
+    container_name: mcp-netbox
+    restart: unless-stopped
+    volumes:
+      - ./config/netbox/config.yaml:/app/config.yaml:ro
+      - ./custom-servers/netbox/tools.yaml:/app/tools.yaml:ro
+    networks:
+      - mcp-net
+
+  mcp-grafana:
+    build: ./custom-servers/grafana
+    container_name: mcp-grafana
+    restart: unless-stopped
+    volumes:
+      - ./config/grafana/config.yaml:/app/config.yaml:ro
+      - ./custom-servers/grafana/tools.yaml:/app/tools.yaml:ro
+    networks:
+      - mcp-net
+
+  mcp-openwrt:
+    build: ./custom-servers/openwrt
+    container_name: mcp-openwrt
+    restart: unless-stopped
+    volumes:
+      - ./config/openwrt/config.yaml:/app/config.yaml:ro
+      - ./custom-servers/openwrt/tools.yaml:/app/tools.yaml:ro
+    networks:
+      - mcp-net
+
+networks:
+  mcp-net:
+    driver: bridge

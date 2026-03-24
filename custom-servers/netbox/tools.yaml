@@ -1,0 +1,9 @@
+tools:
+  list_devices: true
+  get_device: true
+  create_device: true
+  list_sites: true
+  list_prefixes: true
+  create_prefix: false
+  list_ip_addresses: true
+  create_ip_address: false

@@ -1,0 +1,3 @@
+grafana:
+  url: "http://grafana.rosebuds.link:3000"
+  token: "glsa_WcZtblmB02kQHIr7Uz1acNZ9dCj1ZBML_0fd5f493"

@@ -1,0 +1,5 @@
+proxmox:
+  host: "https://192.168.0.222:8006"
+  token_id: "nbpxsync@pve!mcp"
+  token_secret: "b2682ad9-9b4b-4667-aa72-1f5e6304d5d4"
+  verify_ssl: false

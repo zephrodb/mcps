@@ -1,0 +1,10 @@
+tools:
+  uci_get: true
+  uci_set: true
+  uci_commit: true
+  list_firewall_rules: true
+  list_dhcp_leases: true
+  list_wifi_interfaces: true
+  system_info: true
+  install_package: false
+  remove_package: false
