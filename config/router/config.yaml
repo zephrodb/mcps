@@ -1,0 +1,14 @@
+router:
+  model_endpoints:
+    - name: primary
+      url: "http://fasto.rosebuds.link:11434"
+    - name: node1
+      url: "http://r75600x.rosebuds.link:11434"
+    - name: node2
+      url: "http://troys-pc.rosebuds.link:11434"
+
+  tools:
+    - mcp-proxmox
+    - mcp-netbox
+    - mcp-grafana
+    - mcp-openwrt
