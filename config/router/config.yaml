@@ -1,14 +1,66 @@
 router:
   model_endpoints:
-    - name: primary
-      url: "http://fasto.rosebuds.link:11434"
-    - name: node1
-      url: "http://r75600x.rosebuds.link:11434"
-    - name: node2
-      url: "http://troys-pc.rosebuds.link:11434"
+    - name: lmstudio
+      url: "http://192.168.0.85:1234/v1"   # <-- replace with your Windows IP
+      model: "lmstudio"
 
   tools:
-    - mcp-proxmox
-    - mcp-netbox
-    - mcp-grafana
-    - mcp-openwrt
+    proxmoxadv:
+      - list_vms
+      - get_vm
+      - start_vm
+      - stop_vm
+      - reboot_vm
+      - list_nodes
+      - get_node_status
+      - list_storage
+      - get_storage
+      - list_pools
+      - get_pool
+      - list_templates
+      - get_cluster_status
+
+    netbox:
+      - get_device
+      - list_devices
+
+    grafana:
+      - query
+
+    openwrtadv:
+      - get_system_info
+      - get_uptime
+      - get_load
+      - list_interfaces
+      - get_interface
+      - restart_interface
+      - list_wifi
+      - enable_wifi
+      - disable_wifi
+      - list_firewall_rules
+      - list_installed_packages
+      - install_package
+      - remove_package
+      - uci_get
+      - uci_set
+      - uci_commit
+      - run_command
+
+    openwrtadv2:
+      - get_system_info
+      - get_uptime
+      - get_load
+      - list_interfaces
+      - get_interface
+      - restart_interface
+      - list_wifi
+      - enable_wifi
+      - disable_wifi
+      - list_firewall_rules
+      - list_installed_packages
+      - install_package
+      - remove_package
+      - uci_get
+      - uci_set
+      - uci_commit
+      - run_command

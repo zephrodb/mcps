@@ -1,4 +1,4 @@
 openwrt:
   host: "192.168.0.1"
   username: "root"
-  password: "PASSWORD"
+  password: "openWRT123#@!"

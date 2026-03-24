@@ -1,23 +1,63 @@
 version: "3.9"
 
 services:
-  mcp-proxmox:
-    build: ./custom-servers/proxmox
-    container_name: mcp-proxmox
+#  mcp-proxmox:
+#    build: ./custom-servers/proxmox
+#    container_name: mcp-proxmox
+#    restart: unless-stopped
+#    volumes:
+#      - ./config/proxmox/config.yaml:/app/config.yaml:ro
+#      - ./custom-servers/proxmox/tools.yaml:/app/tools.yaml:ro
+#    networks:
+#      - mcp-net
+  mcp-proxmox-adv:
+    build: ./mcp-proxmox-advance
+    container_name: mcp-proxmox-adv
+    environment:
+      PROXMOX_HOST: "192.168.0.222"        # <-- replace with your PVE host
+      PROXMOX_USER: "nbpxsync@pve"           # or your API user
+      PROXMOX_TOKEN_ID: "nbpxsync@pve!mcp"      # your token ID
+      PROXMOX_TOKEN_SECRET: "b2682ad9-9b4b-4667-aa72-1f5e6304d5d4"     # your token secret
+#    volumes:
+#      - ./mcp-proxmox-advance:/app
     restart: unless-stopped
-    volumes:
-      - ./config/proxmox/config.yaml:/app/config.yaml:ro
-      - ./custom-servers/proxmox/tools.yaml:/app/tools.yaml:ro
     networks:
       - mcp-net
+  mcp-openwrtadv:
+    build: ./mcp-openwrt-advance
+    container_name: mcp-openwrtadv
+    environment:
+      OPENWRT_HOST: "192.168.0.1"          # your OpenWrt router IP
+      OPENWRT_SSH_USER: "root"
+      OPENWRT_SSH_PASSWORD: "openWRT123#@!" # or use key auth instead
+      OPENWRT_RPC_USERNAME: "root"
+      OPENWRT_RPC_PASSWORD: "openWRT123#@!"
+    restart: unless-stopped
+    networks:
+      - mcp-net
+  mcp-openwrtadv2:
+    build: ./mcp-openwrt-advance
+    container_name: mcp-openwrtadv2
+    environment:
+      OPENWRT_HOST: "192.168.0.250"          # your OpenWrt router IP
+      OPENWRT_SSH_USER: "root"
+      OPENWRT_SSH_PASSWORD: "openWRT123#@!" # or use key auth instead
+      OPENWRT_RPC_USERNAME: "root"
+      OPENWRT_RPC_PASSWORD: "openWRT123#@!"
+    restart: unless-stopped
+    networks:
+      - mcp-net
+
+
+
 
   mcp-netbox:
     build: ./custom-servers/netbox
     container_name: mcp-netbox
     restart: unless-stopped
-    volumes:
-      - ./config/netbox/config.yaml:/app/config.yaml:ro
-      - ./custom-servers/netbox/tools.yaml:/app/tools.yaml:ro
+#    volumes:
+#      - ./config/netbox/config.yaml:/app/config.yaml:ro
+#      - ./custom-servers/netbox/tools.yaml:/app/tools.yaml:ro
     networks:
       - mcp-net
 
@@ -25,21 +65,21 @@ services:
     build: ./custom-servers/grafana
     container_name: mcp-grafana
     restart: unless-stopped
-    volumes:
-      - ./config/grafana/config.yaml:/app/config.yaml:ro
-      - ./custom-servers/grafana/tools.yaml:/app/tools.yaml:ro
+#    volumes:
+#      - ./config/grafana/config.yaml:/app/config.yaml:ro
+#      - ./custom-servers/grafana/tools.yaml:/app/tools.yaml:ro
     networks:
       - mcp-net
 
-  mcp-openwrt:
-    build: ./custom-servers/openwrt
-    container_name: mcp-openwrt
-    restart: unless-stopped
-    volumes:
-      - ./config/openwrt/config.yaml:/app/config.yaml:ro
-      - ./custom-servers/openwrt/tools.yaml:/app/tools.yaml:ro
-    networks:
-      - mcp-net
+#  mcp-openwrt:
+#    build: ./custom-servers/openwrt
+#    container_name: mcp-openwrt
+#    restart: unless-stopped
+#    volumes:
+#      - ./config/openwrt/config.yaml:/app/config.yaml:ro
+#      - ./custom-servers/openwrt/tools.yaml:/app/tools.yaml:ro
+#    networks:
+#      - mcp-net
 
   mcp-router:
     build: ./router
@@ -47,22 +87,23 @@ services:
     restart: unless-stopped
     volumes:
       - ./config/router/config.yaml:/app/config.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock 
     ports:
-      - "8000:8000"
+      - "8282:8000"
     networks:
       - mcp-net
     depends_on:
-      - mcp-proxmox
+      - mcp-proxmox-adv
       - mcp-netbox
       - mcp-grafana
-      - mcp-openwrt
+#      - mcp-openwrt
 
   openwebui:
     image: ghcr.io/open-webui/open-webui:latest
     container_name: openwebui
     restart: unless-stopped
     ports:
-      - "3000:8080"
+      - "3001:8080"
     environment:
       - OPENAI_API_BASE=http://mcp-router:8000
       - OPENAI_API_KEY=dummy
