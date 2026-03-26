@@ -5,12 +5,12 @@ services:
     build: ./mcp-proxmox-advance
     container_name: mcp-proxmox-adv
     environment:
-      PROXMOX_HOST: "192.168.0.222"        # <-- replace with your PVE host
-      PROXMOX_USER: "nbpxsync@pve"           # or your API user
-      PROXMOX_TOKEN_ID: "nbpxsync@pve!mcp"      # your token ID
-      PROXMOX_TOKEN_SECRET: "b2682ad9-9b4b-4667-aa72-1f5e6304d5d4"     # your token secret
+      PROXMOX_HOST: "192.168.0.222"
+      PROXMOX_USER: "nbpxsync@pve"
+      PROXMOX_TOKEN_ID: "nbpxsync@pve!mcp"
+      PROXMOX_TOKEN_SECRET: "b2682ad9-9b4b-4667-aa72-1f5e6304d5d4"
     volumes:
-      - proxmox_data:/data                  # <-- persistent cache
+      - proxmox_data:/data
     restart: unless-stopped
     networks:
       - mcp-net
@@ -19,13 +19,13 @@ services:
     build: ./mcp-openwrt-advance
     container_name: mcp-openwrtadv
     environment:
-      OPENWRT_HOST: "192.168.0.1"          # your OpenWrt router IP
+      OPENWRT_HOST: "192.168.0.1"
       OPENWRT_SSH_USER: "root"
-      OPENWRT_SSH_PASSWORD: "openWRT123#@!" # or use key auth instead
+      OPENWRT_SSH_PASSWORD: "openWRT123#@!"
       OPENWRT_RPC_USERNAME: "root"
       OPENWRT_RPC_PASSWORD: "openWRT123#@!"
     volumes:
-      - openwrt1_data:/data                # <-- persistent cache
+      - openwrt1_data:/data
     restart: unless-stopped
     networks:
       - mcp-net
@@ -34,13 +34,13 @@ services:
     build: ./mcp-openwrt-advance
     container_name: mcp-openwrtadv2
     environment:
-      OPENWRT_HOST: "192.168.0.250"          # your OpenWrt router IP
+      OPENWRT_HOST: "192.168.0.250"
       OPENWRT_SSH_USER: "root"
-      OPENWRT_SSH_PASSWORD: "openWRT123#@!" # or use key auth instead
+      OPENWRT_SSH_PASSWORD: "openWRT123#@!"
       OPENWRT_RPC_USERNAME: "root"
       OPENWRT_RPC_PASSWORD: "openWRT123#@!"
     volumes:
-      - openwrt2_data:/data                # <-- persistent cache
+      - openwrt2_data:/data
     restart: unless-stopped
     networks:
       - mcp-net
@@ -49,15 +49,37 @@ services:
     image: ghcr.io/sirkirby/unifi-network-mcp:latest
     container_name: mcp-unifi
     environment:
-      UNIFI_HOST: "https://192.168.0.162"     # UniFi OS Console IP
-      UNIFI_USERNAME: "unifiOSMCP"                # UniFi local admin
-      UNIFI_PASSWORD: "unifiOSMCP123#@!"         # or app password
-      UNIFI_VERIFY_SSL: "false"              # set true if you have valid certs
+      UNIFI_HOST: "https://192.168.0.162"
+      UNIFI_USERNAME: "unifiOSMCP"
+      UNIFI_PASSWORD: "unifiOSMCP123#@!"
+      UNIFI_VERIFY_SSL: "false"
     volumes:
-      - unifi_data:/data                     # <-- persistent cache
+      - unifi_data:/data
     restart: unless-stopped
     networks:
       - mcp-net
+
+  mcp-websearch:
+    build: ./mcp-websearch
+    container_name: mcp-websearch
+    environment:
+      BRAVE_KEY_ID: "myLab"
+      BRAVE_API_KEY: "BSAw_FHvNfmpXdl_T5TAX59tipuYqJR"
+    restart: unless-stopped
+    networks:
+      - mcp-net
+  mcp-smartsearch:
+    build: ./mcp-smartsearch
+    container_name: mcp-smartsearch
+    environment:
+      BRAVE_KEY_ID: "myLab"
+      BRAVE_API_KEY: "BSAw_FHvNfmpXdl_T5TAX59tipuYqJR"
+    restart: unless-stopped
+    networks:
+      - mcp-net
+    ports:
+      - "9000:9000"
+
 
   mcp-router:
     build: ./router
@@ -66,13 +88,17 @@ services:
     volumes:
       - ./config/router/config.yaml:/app/config.yaml:ro
       - /var/run/docker.sock:/var/run/docker.sock
-      - router_data:/data                   # <-- persistent logs/cache
+      - router_data:/data
     ports:
       - "8282:8000"
     networks:
       - mcp-net
     depends_on:
       - mcp-proxmox-adv
+      - mcp-openwrtadv
+      - mcp-openwrtadv2
+      - mcp-unifi
+      - mcp-websearch
 
   openwebui:
     image: ghcr.io/open-webui/open-webui:latest
@@ -98,4 +124,3 @@ volumes:
   openwrt2_data:
   unifi_data:
   router_data:
-
