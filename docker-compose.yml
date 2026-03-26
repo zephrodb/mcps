@@ -1,15 +1,6 @@
 version: "3.9"
 
 services:
-#  mcp-proxmox:
-#    build: ./custom-servers/proxmox
-#    container_name: mcp-proxmox
-#    restart: unless-stopped
-#    volumes:
-#      - ./config/proxmox/config.yaml:/app/config.yaml:ro
-#      - ./custom-servers/proxmox/tools.yaml:/app/tools.yaml:ro
-#    networks:
-#      - mcp-net
   mcp-proxmox-adv:
     build: ./mcp-proxmox-advance
     container_name: mcp-proxmox-adv
@@ -18,11 +9,12 @@ services:
       PROXMOX_USER: "nbpxsync@pve"           # or your API user
       PROXMOX_TOKEN_ID: "nbpxsync@pve!mcp"      # your token ID
       PROXMOX_TOKEN_SECRET: "b2682ad9-9b4b-4667-aa72-1f5e6304d5d4"     # your token secret
-#    volumes:
-#      - ./mcp-proxmox-advance:/app
+    volumes:
+      - proxmox_data:/data                  # <-- persistent cache
     restart: unless-stopped
     networks:
       - mcp-net
+
   mcp-openwrtadv:
     build: ./mcp-openwrt-advance
     container_name: mcp-openwrtadv
@@ -32,9 +24,12 @@ services:
       OPENWRT_SSH_PASSWORD: "openWRT123#@!" # or use key auth instead
       OPENWRT_RPC_USERNAME: "root"
       OPENWRT_RPC_PASSWORD: "openWRT123#@!"
+    volumes:
+      - openwrt1_data:/data                # <-- persistent cache
     restart: unless-stopped
     networks:
       - mcp-net
+
   mcp-openwrtadv2:
     build: ./mcp-openwrt-advance
     container_name: mcp-openwrtadv2
@@ -44,42 +39,25 @@ services:
       OPENWRT_SSH_PASSWORD: "openWRT123#@!" # or use key auth instead
       OPENWRT_RPC_USERNAME: "root"
       OPENWRT_RPC_PASSWORD: "openWRT123#@!"
+    volumes:
+      - openwrt2_data:/data                # <-- persistent cache
     restart: unless-stopped
     networks:
       - mcp-net
 
-
-
-
-  mcp-netbox:
-    build: ./custom-servers/netbox
-    container_name: mcp-netbox
+  mcp-unifi:
+    image: ghcr.io/sirkirby/unifi-network-mcp:latest
+    container_name: mcp-unifi
+    environment:
+      UNIFI_HOST: "https://192.168.0.162"     # UniFi OS Console IP
+      UNIFI_USERNAME: "unifiOSMCP"                # UniFi local admin
+      UNIFI_PASSWORD: "unifiOSMCP123#@!"         # or app password
+      UNIFI_VERIFY_SSL: "false"              # set true if you have valid certs
+    volumes:
+      - unifi_data:/data                     # <-- persistent cache
     restart: unless-stopped
-#    volumes:
-#      - ./config/netbox/config.yaml:/app/config.yaml:ro
-#      - ./custom-servers/netbox/tools.yaml:/app/tools.yaml:ro
     networks:
       - mcp-net
-
-  mcp-grafana:
-    build: ./custom-servers/grafana
-    container_name: mcp-grafana
-    restart: unless-stopped
-#    volumes:
-#      - ./config/grafana/config.yaml:/app/config.yaml:ro
-#      - ./custom-servers/grafana/tools.yaml:/app/tools.yaml:ro
-    networks:
-      - mcp-net
-
-#  mcp-openwrt:
-#    build: ./custom-servers/openwrt
-#    container_name: mcp-openwrt
-#    restart: unless-stopped
-#    volumes:
-#      - ./config/openwrt/config.yaml:/app/config.yaml:ro
-#      - ./custom-servers/openwrt/tools.yaml:/app/tools.yaml:ro
-#    networks:
-#      - mcp-net
 
   mcp-router:
     build: ./router
@@ -87,16 +65,14 @@ services:
     restart: unless-stopped
     volumes:
       - ./config/router/config.yaml:/app/config.yaml:ro
-      - /var/run/docker.sock:/var/run/docker.sock 
+      - /var/run/docker.sock:/var/run/docker.sock
+      - router_data:/data                   # <-- persistent logs/cache
     ports:
       - "8282:8000"
     networks:
       - mcp-net
     depends_on:
       - mcp-proxmox-adv
-      - mcp-netbox
-      - mcp-grafana
-#      - mcp-openwrt
 
   openwebui:
     image: ghcr.io/open-webui/open-webui:latest
@@ -105,7 +81,7 @@ services:
     ports:
       - "3001:8080"
     environment:
-      - OPENAI_API_BASE=http://mcp-router:8000
+      - OPENAI_API_BASE=http://mcp-router:8000/v1
       - OPENAI_API_KEY=dummy
     networks:
       - mcp-net
@@ -115,3 +91,11 @@ services:
 networks:
   mcp-net:
     driver: bridge
+
+volumes:
+  proxmox_data:
+  openwrt1_data:
+  openwrt2_data:
+  unifi_data:
+  router_data:
+

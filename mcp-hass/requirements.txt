@@ -1,0 +1,3 @@
+hass-mcp
+requests
+websocket-client

@@ -163,20 +163,30 @@ METHODS = {
 
 
 # ---------------------------------------------------------
-# Main MCP loop (stdin → stdout)
+# Persistent MCP loop
 # ---------------------------------------------------------
-for line in sys.stdin:
-    try:
-        req = json.loads(line)
-        method = req["method"]
-        params = req.get("params", {})
-
-        if method not in METHODS:
-            print(json.dumps({"error": f"Unknown method: {method}"}))
+def main():
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            # stdin closed — keep waiting instead of exiting
             continue
 
-        result = METHODS[method](**params)
-        print(json.dumps(result))
+        try:
+            req = json.loads(line)
+            method = req.get("method")
+            params = req.get("params", {})
 
-    except Exception as e:
-        print(json.dumps({"error": str(e)}))
+            if method not in METHODS:
+                print(json.dumps({"error": f"Unknown method: {method}"}), flush=True)
+                continue
+
+            result = METHODS[method](**params)
+            print(json.dumps(result), flush=True)
+
+        except Exception as e:
+            print(json.dumps({"error": str(e)}), flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -19,14 +19,14 @@ router:
       - get_pool
       - list_templates
       - get_cluster_status
-
-    netbox:
-      - get_device
-      - list_devices
-
     grafana:
+      - list_dashboards
+      - get_dashboard
+      - search
+      - list_folders
+      - get_folder
       - query
-
+      - annotations
     openwrtadv:
       - get_system_info
       - get_uptime
@@ -45,7 +45,6 @@ router:
       - uci_set
       - uci_commit
       - run_command
-
     openwrtadv2:
       - get_system_info
       - get_uptime
@@ -64,3 +63,14 @@ router:
       - uci_set
       - uci_commit
       - run_command
+    unifi:
+      - list_devices
+      - list_clients
+      - list_aps
+      - get_device
+      - get_client
+      - get_site
+      - list_networks
+      - poe_on
+      - poe_off
+      - poe_toggle
