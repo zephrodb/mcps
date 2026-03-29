@@ -1,8 +1,8 @@
 router:
   model_endpoints:
-    - name: primary
-      url: "http://fasto.rosebuds.link:11434"
-      model: "llama3.1"
+    - name: lmstudio
+      url: "http://192.168.0.85:1234"
+      model: "lmstudio"
 
   tools:
     proxmoxadv:
@@ -19,10 +19,11 @@ router:
       - get_pool
       - list_templates
       - get_cluster_status
-    smartsearch:
-      - smart_search
 
     openwrtadv:
+      - get_system_info
+      - get_uptime
+      - get_load
       - list_interfaces
       - get_interface
       - restart_interface
@@ -39,6 +40,9 @@ router:
       - run_command
 
     openwrtadv2:
+      - get_system_info
+      - get_uptime
+      - get_load
       - list_interfaces
       - get_interface
       - restart_interface
@@ -70,5 +74,6 @@ router:
       - query
       - annotations
 
-    websearch:
-      - search_web
+    smartsearch:
+      - smart_search
+

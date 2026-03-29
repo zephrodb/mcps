@@ -34,4 +34,3 @@ def brave_search(query: str, count: int = 5) -> List[Dict]:
             "snippet": item.get("description"),
         })
     return results
-

@@ -1,0 +1,148 @@
+llm:
+  endpoint: http://192.168.0.85:1234
+  model: lmstudio
+  timeout: 600
+
+smartsearch:
+  enabled: true
+  endpoint: http://mcp-smartsearch:9000/mcp
+
+mcp_servers:
+  proxmoxadv:
+    type: mcpo
+    endpoint: http://mcp-proxmox-adv:8811
+    timeout: 60
+
+  openwrtadv:
+    type: mcpo
+    endpoint: http://mcp-openwrtadv:8812
+    timeout: 60
+
+  unifi:
+    type: http
+    endpoint: http://mcp-unifi:3000
+    timeout: 60
+
+  grafana:
+    type: http
+    endpoint: http://192.168.0.66:8000
+    timeout: 60
+
+tools:
+  proxmoxadv:
+    mcp_server: proxmoxadv
+    default_method: get_vms
+    methods:
+      - get_nodes
+      - get_node_status
+      - get_vms
+      - create_vm
+      - execute_vm_command
+      - start_vm
+      - stop_vm
+      - shutdown_vm
+      - reset_vm
+      - delete_vm
+      - get_storage
+      - get_cluster_status
+      - get_containers
+      - start_container
+      - stop_container
+      - restart_container
+      - update_container_resources
+      - create_container
+      - delete_container
+      - get_container_config
+      - get_container_ip
+      - list_snapshots
+      - create_snapshot
+      - delete_snapshot
+      - rollback_snapshot
+      - list_isos
+      - list_templates
+      - download_iso
+      - delete_iso
+      - list_backups
+      - create_backup
+      - delete_backup
+      - restore_backup
+    aliases:
+      - proxmox
+      - pve
+      - virtual machines
+      - vm
+      - vms
+      - container
+      - containers
+      - lxc
+      - node
+      - nodes
+      - snapshot
+      - snapshots
+      - iso
+      - isos
+      - template
+      - templates
+      - backup
+      - backups
+      - storage
+
+  openwrtadv:
+    mcp_server: openwrtadv
+    default_method: openwrt_get_system_info
+    methods:
+      - openwrt_get_system_info
+      - openwrt_execute_command
+      - openwrt_get_wifi_status
+      - openwrt_list_dhcp_leases
+      - openwrt_get_firewall_rules
+      - openwrt_restart_interface
+      - openwrt_read_config
+      - openwrt_test_connection
+      - openwrt_file_list
+      - openwrt_file_read
+      - openwrt_wifi_control
+      - openwrt_wifi_get_interfaces
+      - openwrt_wifi_get_clients
+      - openwrt_opkg_list_installed
+      - openwrt_opkg_install
+      - openwrt_opkg_remove
+    aliases:
+      - openwrt
+      - router
+      - wifi router
+      - firewall
+      - wifi status
+      - clients
+      - dhcp
+      - packages
+      - opkg
+
+  unifi:
+    mcp_server: unifi
+    default_method: list_devices
+    methods:
+      - list_devices
+      - list_clients
+      - list_aps
+      - poe_on
+      - poe_off
+      - poe_toggle
+    aliases:
+      - unifi
+      - wifi
+      - access points
+      - switch
+      - poe
+
+  grafana:
+    mcp_server: grafana
+     default_method: search_dashboards
+     methods:
+       - search_dashboards
+       - get_dashboard_by_uid
+       - query_prometheus
+      - dashboards
+      - graphs
+      - metrics
+      - monitoring

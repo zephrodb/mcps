@@ -20,7 +20,7 @@ proxmox = ProxmoxAPI(
 # -----------------------------
 # Proxmox methods
 # -----------------------------
-def list_vms():
+def list_vms(params):
     return proxmox.cluster.resources.get(type="vm")
 
 def get_vm(vm_id):

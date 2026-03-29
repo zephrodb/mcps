@@ -1,0 +1,19 @@
+{
+    "proxmox": {
+        "host": "192.168.0.222",
+        "port": 8006,
+        "verify_ssl": false,
+        "service": "PVE"
+    },
+    "auth": {
+        "user": "nbpxsync@pve",
+        "token_name": "mcp",
+        "token_value": "b2682ad9-9b4b-4667-aa72-1f5e6304d5d4"
+    },
+    "logging": {
+        "level": "INFO"
+    },
+    "mcp": {
+        "transport": "STDIO"
+    }
+}

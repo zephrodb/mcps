@@ -1,345 +1,255 @@
-import yaml
 import json
 import subprocess
 import requests
-import re
 from flask import Flask, request, jsonify
+import yaml
+def log(msg: str):
+    print(f"[ROUTER] {msg}", flush=True)
 
 app = Flask(__name__)
 
 # ---------------------------------------------------------
-# Load router config
+# Load config
 # ---------------------------------------------------------
-with open("config.yaml", "r") as f:
+CONFIG_PATH = "/app/config.yaml"
+with open(CONFIG_PATH, "r") as f:
     cfg = yaml.safe_load(f)["router"]
 
 MODEL_ENDPOINTS = cfg["model_endpoints"]
 TOOLS = cfg["tools"]
+system_prompt = cfg.get("system_prompt", "")
+LLM_TIMEOUT = 600
+MCP_TIMEOUT = 60
 
-MCP_TIMEOUT = 120
-LLM_TIMEOUT = 120
-
+log(f"Loaded MODEL_ENDPOINTS: {MODEL_ENDPOINTS}")
+log(f"Loaded TOOLS: {TOOLS}")
 
 # ---------------------------------------------------------
-# LLM Worker Call
+# Robust LLM call with fallback parsing
 # ---------------------------------------------------------
 def call_model(prompt: str) -> str:
     worker = MODEL_ENDPOINTS[0]
-    url = worker["url"] + "/chat/completions"
+    url = worker["url"] + "/v1/chat/completions"
+
+    # Load system prompt from config
+    system_prompt = cfg.get("system_prompt", "")
 
     payload = {
-        "model": worker.get("model", "llama3.1"),
+        "model": worker.get("model", "lmstudio"),
         "messages": [
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt}
-        ]
+        ],
     }
 
     try:
+        log(f"LLM CALL → {url}")
+        log(f"Payload: {json.dumps(payload)}")
+
         r = requests.post(url, json=payload, timeout=LLM_TIMEOUT)
         r.raise_for_status()
         data = r.json()
-        return data["choices"][0]["message"]["content"]
+
+        # 1. ChatML format (ideal)
+        try:
+            return data["choices"][0]["message"]["content"]
+        except Exception:
+            pass
+
+        # 2. Text completion fallback
+        try:
+            return data["choices"][0]["text"]
+        except Exception:
+            pass
+
+        # 3. Raw message
+        if "message" in data and isinstance(data["message"], str):
+            return data["message"]
+
+        # 4. Reasoning model format
+        try:
+            msg = data["choices"][0].get("message", {})
+            if "content" in msg:
+                return msg["content"]
+        except Exception:
+            pass
+
+        # 5. Last resort: return entire JSON
+        return f"[Unexpected LLM response: {json.dumps(data)}]"
+
     except Exception as e:
+        log(f"LLM ERROR: {e}")
         return f"[Router Error contacting model worker: {e}]"
 
 
 # ---------------------------------------------------------
-# MCP Server Call Logic
+# MCP tool execution
 # ---------------------------------------------------------
-def call_mcp_server(server_name: str, method: str, params: dict):
-    """
-    Executes MCP servers:
-    - SmartSearch MCP (HTTP)
-    - Grafana MCP (HTTP)
-    - UniFi MCP (binary)
-    - Python MCP servers (Proxmox, OpenWrt, OpenWrt2)
-    """
-
-    # -----------------------------
-    # SmartSearch MCP (HTTP)
-    # -----------------------------
-    if server_name == "smartsearch":
-        try:
-            r = requests.post(
-                "http://mcp-smartsearch:9000/mcp",
-                json={"method": method, "params": params},
-                timeout=MCP_TIMEOUT
-            )
-            r.raise_for_status()
-            return r.json()
-        except Exception as e:
-            return {"error": f"SmartSearch MCP HTTP call failed: {e}"}
-
-    # -----------------------------
-    # Grafana MCP (HTTP)
-    # -----------------------------
-    if server_name == "grafana":
-        try:
-            r = requests.post(
-                "http://192.168.0.66:8000/mcp",
-                json={"method": method, "params": params},
-                timeout=MCP_TIMEOUT
-            )
-            r.raise_for_status()
-            return r.json()
-        except Exception as e:
-            return {"error": f"Grafana MCP HTTP call failed: {e}"}
-
-    # -----------------------------
-    # UniFi MCP (binary)
-    # -----------------------------
-    BINARY_MAP = {
-        "unifi": "/app/.venv/bin/unifi-network-mcp",
-    }
-
-    if server_name in BINARY_MAP:
-        cmd = [
-            "docker", "exec", "-i", f"mcp-{server_name}",
-            BINARY_MAP[server_name]
-        ]
-        req = json.dumps({"method": method, "params": params}) + "\n"
-
-        try:
-            proc = subprocess.Popen(
-                cmd,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True
-            )
-            out, err = proc.communicate(req, timeout=MCP_TIMEOUT)
-
-            if err:
-                return {"error": err}
-
-            return json.loads(out.strip())
-        except Exception as e:
-            return {"error": f"{server_name} MCP call failed: {e}"}
-
-    # -----------------------------
-    # Python MCP servers (Proxmox, OpenWrt, OpenWrt2)
-    # -----------------------------
-    container = f"mcp-{server_name}"
-
-    cmd = [
-        "docker", "exec", "-i", container,
-        "python3", "server.py"
-    ]
-
-    req = json.dumps({"method": method, "params": params}) + "\n"
-
+def call_mcp(server: str, method: str, params: dict):
     try:
+        req = json.dumps({"method": method, "params": params})
         proc = subprocess.Popen(
-            cmd,
+	    log(f"MCP CALL → server={server}, method={method}, params={params}")
+            ["docker", "exec", "-i", server, "python3", "server.py"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True
+            text=True,
         )
         out, err = proc.communicate(req, timeout=MCP_TIMEOUT)
-
         if err:
-            return {"error": err}
-
-        return json.loads(out.strip())
+            return f"[MCP Error: {err}]"
+            log(f"MCP ERROR: {e}")
+	    
+        return out
     except Exception as e:
-        return {"error": f"MCP server call failed: {e}"}
+        return f"[Router MCP Error: {e}]"
 
 
 # ---------------------------------------------------------
-# Natural Language Routing
+# SmartSearch MCP
 # ---------------------------------------------------------
-def parse_mcp_call(user_text: str):
-    text = user_text.lower()
-
-    # -----------------------------
-    # SmartSearch NLP
-    # -----------------------------
-    if any(w in text for w in [
-        "search the internet",
-        "research",
-        "look up",
-        "find information about",
-        "diagnose",
-        "compare"
-    ]):
-        m = re.search(
-            r"(search the internet for|research|look up|find information about|diagnose|compare)\s+(.*)",
-            text
+def call_smartsearch(query: str):
+    log(f"SMARTSEARCH CALL → {query}")  
+    try:
+        r = requests.post(
+            "http://mcp-smartsearch:9000/mcp",
+            json={"method": "smart_search", "params": {"query": query}},
+            timeout=MCP_TIMEOUT,
         )
-        if m:
-            query = m.group(2).strip()
-            return "smartsearch", "smart_search", {"query": query}
-
-    # -----------------------------
-    # UniFi NLP
-    # -----------------------------
-    if any(w in text for w in ["unifi", "ap", "switch", "poe"]):
-        m = re.search(r"port\s+(\d+)", text)
-        if m:
-            port = int(m.group(1))
-            if "off" in text:
-                return "unifi", "poe_off", {"port": port}
-            if "on" in text:
-                return "unifi", "poe_on", {"port": port}
-            if "toggle" in text:
-                return "unifi", "poe_toggle", {"port": port}
-
-        if "devices" in text:
-            return "unifi", "list_devices", {}
-        if "clients" in text:
-            return "unifi", "list_clients", {}
-        if "aps" in text:
-            return "unifi", "list_aps", {}
-        if "networks" in text:
-            return "unifi", "list_networks", {}
-
-    # -----------------------------
-    # Grafana NLP
-    # -----------------------------
-    if any(w in text for w in ["grafana", "dashboard", "panel", "metric"]):
-        if "list" in text and "dashboards" in text:
-            return "grafana", "list_dashboards", {}
-
-        if "search" in text:
-            m = re.search(r"search\s+(.+)", text)
-            if m:
-                return "grafana", "search", {"query": m.group(1)}
-
-        m = re.search(r"dashboard\s+([a-zA-Z0-9\-_]+)", text)
-        if m:
-            return "grafana", "get_dashboard", {"uid": m.group(1)}
-
-        m = re.search(r"(query|metric)\s+([a-zA-Z0-9_:\-]+)", text)
-        if m:
-            return "grafana", "query", {"expr": m.group(2)}
-
-        if "annotations" in text:
-            return "grafana", "annotations", {}
-
-    # -----------------------------
-    # OpenWrt NLP
-    # -----------------------------
-    router_map = {
-        "router 1": "openwrtadv",
-        "router one": "openwrtadv",
-        "router 2": "openwrtadv2",
-        "router two": "openwrtadv2",
-    }
-
-    router = "openwrtadv"
-    for phrase, name in router_map.items():
-        if phrase in text:
-            router = name
-
-    interfaces = ["lan", "wan", "wlan", "wlan0", "wlan1"]
-    interface = next((i for i in interfaces if i in text), None)
-
-    pkg_match = re.search(r"install\s+([a-z0-9\-]+)", text)
-    package = pkg_match.group(1) if pkg_match else None
-
-    if "restart" in text and interface:
-        return router, "restart_interface", {"name": interface}
-    if "install" in text and package:
-        return router, "install_package", {"name": package}
-    if "wifi" in text and "status" in text:
-        return router, "list_wifi", {}
-    if "system info" in text:
-        return router, "get_system_info", {}
-    if "uptime" in text:
-        return router, "get_uptime", {}
-    if "load" in text:
-        return router, "get_load", {}
-    if "interfaces" in text:
-        return router, "list_interfaces", {}
-
-    # -----------------------------
-    # No NLP match
-    # -----------------------------
-    return None, None, None
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:
+        return {"error": str(e)}
 
 
 # ---------------------------------------------------------
-# OpenAI-Compatible Endpoints
+# NLP routing
 # ---------------------------------------------------------
-@app.get("/v1/models")
-def models():
-    return jsonify({
-        "object": "list",
-        "data": [
-            {"id": "mcp-router", "object": "model"}
-        ]
-    })
+def route_message(text: str):
+    t = text.lower().strip()
+    log(f"Routing message: {text}")
+
+    # SmartSearch triggers
+    if (
+        t.startswith("search ")
+        or t.startswith("research ")
+        or t.startswith("look up ")
+        or t.startswith("find information about ")
+        or t.startswith("diagnose ")
+        or t.startswith("compare ")
+    ):
+        log("Route selected: smartsearch")
+        return "smartsearch"
+
+    log("Route selected: llm")
+    return "llm"
+    # MCP tool triggers (fuzzy matching)
+    for tool_name, methods in TOOLS.items():
+        for m in methods:
+            # allow "list_vms" OR "list vms"
+            if m in t or m.replace("_", " ") in t:
+                log(f"Route selected: {tool_name}")
+                return tool_name
+
+    log("Route selected: llm")
+    return "llm"
 
 
-@app.post("/v1/chat/completions")
-def chat():
-    data = request.json
-    messages = data.get("messages", [])
-    last = messages[-1]["content"]
-
-    # Build system prompt
-    system_prompt = (
-        "You are connected to several MCP servers. "
-        "You can call them using mcp.<server>.<method>. "
-        "Servers: proxmoxadv, openwrtadv, openwrtadv2, unifi, grafana, smartsearch.\n"
-        "Available tools:\n"
+# ---------------------------------------------------------
+# API endpoints
+# ---------------------------------------------------------
+@app.route("/v1/models", methods=["GET"])
+def list_models():
+    return jsonify(
+        {
+            "object": "list",
+            "data": [{"id": "mcp-router", "object": "model"}],
+        }
     )
 
-    for server, methods in TOOLS.items():
-        system_prompt += f"- {server}:\n"
-        for m in methods:
-            system_prompt += f"    • {m}\n"
 
-    full_prompt = system_prompt + "\nUser: " + last
+@app.route("/v1/chat/completions", methods=["POST"])
+def chat():
+    body = request.json
+    user_msg = body["messages"][0]["content"]
 
-    # NLP routing
-    router_name, method, params = parse_mcp_call(last)
+    route = route_message(user_msg)
 
-    if router_name and method:
-        result = call_mcp_server(router_name, method, params)
-        return jsonify({
-            "id": "mcp-call",
-            "object": "chat.completion",
-            "choices": [{
-                "message": {
-                    "role": "assistant",
-                    "content": json.dumps(result)
-                }
-            }]
-        })
+    if route == "llm":
+        reply = call_model(user_msg)
+        return jsonify(
+            {
+                "id": "chatcmpl",
+                "object": "chat.completion",
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": reply,
+                        }
+                    }
+                ],
+            }
+        )
 
-    # Direct MCP call: mcp.<server>.<method>
-    if last.startswith("mcp."):
-        try:
-            _, server, method = last.split(".", 2)
-        except ValueError:
-            return jsonify({"error": "Invalid MCP tool call format."})
+    elif route == "smartsearch":
+        result = call_smartsearch(user_msg)
+        return jsonify(
+            {
+                "id": "chatcmpl",
+                "object": "chat.completion",
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": json.dumps(result),
+                        }
+                    }
+                ],
+            }
+        )
 
-        result = call_mcp_server(server, method, {})
-        return jsonify({
-            "id": "mcp-call",
-            "object": "chat.completion",
-            "choices": [{
-                "message": {"role": "assistant", "content": json.dumps(result)}
-            }]
-        })
+    else:
+        # MCP tool
+        tool_methods = TOOLS.get(route, [])
+        for m in tool_methods:
+            if m in user_msg:
+                result = call_mcp(f"mcp-{route}", m, {"query": user_msg})
+                return jsonify(
+                    {
+                        "id": "chatcmpl",
+                        "object": "chat.completion",
+                        "choices": [
+                            {
+                                "message": {
+                                    "role": "assistant",
+                                    "content": result,
+                                }
+                            }
+                        ],
+                    }
+                )
 
-    # Otherwise, send to LLM
-    response = call_model(full_prompt)
-
-    return jsonify({
-        "id": "chatcmpl",
-        "object": "chat.completion",
-        "choices": [{
-            "message": {"role": "assistant", "content": response}
-        }]
-    })
+        # Unknown method for a known tool
+        return jsonify(
+            {
+                "id": "chatcmpl",
+                "object": "chat.completion",
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": f"[Unknown tool method in: {user_msg}]",
+                        }
+                    }
+                ],
+            }
+        )
 
 
 # ---------------------------------------------------------
-# Run Router
+# Main
 # ---------------------------------------------------------
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000)
-

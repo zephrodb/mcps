@@ -59,27 +59,19 @@ services:
     networks:
       - mcp-net
 
-  mcp-websearch:
-    build: ./mcp-websearch
-    container_name: mcp-websearch
-    environment:
-      BRAVE_KEY_ID: "myLab"
-      BRAVE_API_KEY: "BSAw_FHvNfmpXdl_T5TAX59tipuYqJR"
-    restart: unless-stopped
-    networks:
-      - mcp-net
   mcp-smartsearch:
     build: ./mcp-smartsearch
     container_name: mcp-smartsearch
     environment:
       BRAVE_KEY_ID: "myLab"
       BRAVE_API_KEY: "BSAw_FHvNfmpXdl_T5TAX59tipuYqJR"
+    volumes:
+      - smartsearch_cache:/cache
     restart: unless-stopped
     networks:
       - mcp-net
     ports:
       - "9000:9000"
-
 
   mcp-router:
     build: ./router
@@ -98,7 +90,7 @@ services:
       - mcp-openwrtadv
       - mcp-openwrtadv2
       - mcp-unifi
-      - mcp-websearch
+      - mcp-smartsearch
 
   openwebui:
     image: ghcr.io/open-webui/open-webui:latest
@@ -109,6 +101,8 @@ services:
     environment:
       - OPENAI_API_BASE=http://mcp-router:8000/v1
       - OPENAI_API_KEY=dummy
+    volumes:
+      - openwebui_data:/app/backend/data
     networks:
       - mcp-net
     depends_on:
@@ -123,4 +117,6 @@ volumes:
   openwrt1_data:
   openwrt2_data:
   unifi_data:
+  smartsearch_cache:
   router_data:
+  openwebui_data:

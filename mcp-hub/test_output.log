@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-7.2.1, pluggy-1.0.0+repack -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /rpool/data/subvol-111-disk-0/opt/test-mcp/mcps/mcp-hub
+plugins: anyio-3.6.2
+collecting ... collected 41 items
+
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_get_nodes SKIPPED  [  2%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_get_node_status SKIPPED [  4%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_get_vms SKIPPED    [  7%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_get_storage SKIPPED [  9%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_get_cluster_status SKIPPED [ 12%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_get_containers SKIPPED [ 14%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_list_snapshots SKIPPED [ 17%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_list_isos SKIPPED  [ 19%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_list_templates SKIPPED [ 21%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_list_backups SKIPPED [ 24%]
+tests/test_mcp_readonly.py::TestProxmoxReadOnly::test_openapi_spec SKIPPED [ 26%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_get_system_info SKIPPED [ 29%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_test_connection SKIPPED [ 31%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_list_dhcp_leases SKIPPED [ 34%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_get_firewall_rules SKIPPED [ 36%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_get_wifi_status SKIPPED [ 39%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_wifi_get_interfaces SKIPPED [ 41%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_wifi_get_clients SKIPPED [ 43%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_read_config_network SKIPPED [ 46%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_read_config_wireless SKIPPED [ 48%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_opkg_list_installed SKIPPED [ 51%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_file_list SKIPPED  [ 53%]
+tests/test_mcp_readonly.py::TestOpenWRTReadOnly::test_openapi_spec SKIPPED [ 56%]
+tests/test_mcp_readonly.py::TestUniFiReadOnly::test_list_devices SKIPPED [ 58%]
+tests/test_mcp_readonly.py::TestUniFiReadOnly::test_list_clients SKIPPED [ 60%]
+tests/test_mcp_readonly.py::TestUniFiReadOnly::test_list_aps SKIPPED     [ 63%]
+tests/test_mcp_readonly.py::TestGrafanaReadOnly::test_search_dashboards PASSED [ 65%]
+tests/test_mcp_readonly.py::TestGrafanaReadOnly::test_list_dashboards_alias PASSED [ 68%]
+tests/test_mcp_readonly.py::TestGrafanaReadOnly::test_tools_list PASSED  [ 70%]
+tests/test_mcp_readonly.py::TestGrafanaReadOnly::test_session_management PASSED [ 73%]
+tests/test_mcp_readonly.py::TestHubRouting::test_health SKIPPED (Hub...) [ 75%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_proxmox_vms SKIPPED [ 78%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_proxmox_nodes SKIPPED [ 80%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_proxmox_storage SKIPPED [ 82%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_proxmox_containers SKIPPED [ 85%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_openwrt_info SKIPPED [ 87%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_openwrt_dhcp SKIPPED [ 90%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_openwrt_firewall SKIPPED [ 92%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_unifi_devices SKIPPED [ 95%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_unifi_clients SKIPPED [ 97%]
+tests/test_mcp_readonly.py::TestHubRouting::test_route_grafana_dashboards SKIPPED [100%]
+
+======================== 4 passed, 37 skipped in 0.63s =========================

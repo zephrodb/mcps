@@ -1,0 +1,146 @@
+version: "3.9"
+
+services:
+  mcp-hub:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: mcp-hub
+    ports:
+      - "8869:8869"
+    restart: unless-stopped
+    volumes:
+      - ./config:/app/config:ro
+      - ./logs:/app/logs
+    environment:
+      MCP_LOG_LEVEL: "DEBUG"
+    depends_on:
+      - mcp-proxmox-adv
+      - mcp-openwrtadv
+      - mcp-unifi
+      #- mcp-grafana
+    networks:
+      - mcp-net
+
+  mcp-proxmox-adv:
+    build: ./mcp-proxmox-advance
+    container_name: mcp-proxmox-adv
+    ports:
+      - "8811:8811"
+    environment:
+      PROXMOX_HOST: "192.168.0.222"
+      PROXMOX_USER: "nbpxsync@pve"
+      PROXMOX_TOKEN_NAME: "mcp"
+      PROXMOX_TOKEN_VALUE: "b2682ad9-9b4b-4667-aa72-1f5e6304d5d4"
+      PROXMOX_PORT: "8006"
+      PROXMOX_VERIFY_SSL: "false"
+      PROXMOX_SERVICE: "PVE"
+      PROXMOX_MCP_CONFIG: "/app/proxmox-config/config.json"
+      LOG_LEVEL: "DEBUG"
+    volumes:
+      - ./mcp-proxmox-advance/proxmox-config.json:/app/proxmox-config/config.json:ro
+    restart: unless-stopped
+    networks:
+      - mcp-net
+
+  mcp-openwrtadv:
+    build: ./mcp-openwrt-advance
+    container_name: mcp-openwrtadv
+    ports:
+      - "8812:8812"
+    environment:
+      OPENWRT_HOST: "192.168.0.1"
+      OPENWRT_PORT: "22"
+      OPENWRT_USER: "root"
+      OPENWRT_PASSWORD: "openWRT123#@!"
+      ENABLE_COMMAND_VALIDATION: "false"
+    restart: unless-stopped
+    networks:
+      - mcp-net
+
+  mcp-openwrtadv2:
+    build: ./mcp-openwrt-advance
+    container_name: mcp-openwrtadv2
+    ports:
+      - "8813:8812"
+    environment:
+      OPENWRT_HOST: "192.168.0.250"
+      OPENWRT_PORT: "22"
+      OPENWRT_USER: "root"
+      OPENWRT_PASSWORD: "openWRT123#@!"
+      ENABLE_COMMAND_VALIDATION: "false"
+    restart: unless-stopped
+    networks:
+      - mcp-net
+
+  mcp-unifi:
+    image: ghcr.io/sirkirby/unifi-network-mcp:latest
+    container_name: mcp-unifi
+    ports:
+      - "3000:3000"
+    environment:
+      UNIFI_HOST: "192.168.0.162"
+      UNIFI_PORT: "11443"
+      UNIFI_CONTROLLER_TYPE: "proxy"
+      UNIFI_USERNAME: "unifiOSMCP"
+      UNIFI_PASSWORD: "unifiOSMCP123#@!"
+      UNIFI_VERIFY_SSL: "false"
+    volumes:
+      - unifi_data:/data
+    restart: unless-stopped
+    networks:
+      - mcp-net
+
+  mcp-smartsearch:
+    build: ./mcp-smartsearch
+    container_name: mcp-smartsearch
+    environment:
+      BRAVE_KEY_ID: "myLab"
+      BRAVE_API_KEY: "BSAw_FHvNfmpXdl_T5TAX59tipuYqJR"
+    volumes:
+      - smartsearch_cache:/cache
+    restart: unless-stopped
+    networks:
+      - mcp-net
+    ports:
+      - "9000:9000"
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:latest
+    container_name: openwebui
+    restart: unless-stopped
+    ports:
+      - "3001:8080"
+    environment:
+      OPENAI_API_BASE_URLS: "http://mcp-hub:8869/v1"
+      OPENAI_API_KEYS: "dummy"
+      ENABLE_OLLAMA_API: "false"
+      WEBUI_AUTH: "false"
+      ENABLE_RAG_WEB_SEARCH: "false"
+      ENABLE_SEARCH_QUERY: "false"
+      RAG_EMBEDDING_ENGINE: "openai"
+      RAG_EMBEDDING_MODEL: "mcp-hub"
+      RAG_OPENAI_API_BASE_URL: "http://mcp-hub:8869/v1"
+      RAG_OPENAI_API_KEY: "dummy"
+      HF_TOKEN: "${HF_TOKEN:-your-hf-token-here}"
+    volumes:
+      - openwebui_data:/app/backend/data
+    depends_on:
+      - mcp-hub
+    networks:
+      - mcp-net
+
+
+networks:
+  mcp-net:
+    driver: bridge
+
+volumes:
+  proxmox_data:
+  openwrt1_data:
+  openwrt2_data:
+  unifi_data:
+  smartsearch_cache:
+  router_data:
+  openwebui_data:
+
