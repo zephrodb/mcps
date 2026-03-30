@@ -4,6 +4,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
+import os
 
 from .config_loader import load_config
 from .routing import Router
@@ -25,9 +26,16 @@ config = load_config()
 router = Router(config)
 
 llm_cfg = config.get("llm", {})
+env_llm_endpoint = os.environ.get("LLM_ENDPOINT")
+cfg_llm_endpoint = llm_cfg.get("endpoint", "http://localhost:1234")
+if env_llm_endpoint and env_llm_endpoint != cfg_llm_endpoint:
+    log.warning("LLM endpoint overridden by env: %s (config has %s)", env_llm_endpoint, cfg_llm_endpoint)
+
+llm_timeout = int(os.environ.get("LLM_TIMEOUT") or llm_cfg.get("timeout", 180))
 llm_client = LLMClient(
-    endpoint=llm_cfg.get("endpoint", "http://localhost:1234"),
-    model=llm_cfg.get("model", "lmstudio"),
+    endpoint=env_llm_endpoint or cfg_llm_endpoint,
+    model=os.environ.get("LLM_MODEL") or llm_cfg.get("model", "lmstudio"),
+    timeout=llm_timeout,
 )
 
 smartsearch_client = SmartSearchClient(config.get("smartsearch", {}))
@@ -81,7 +89,11 @@ def chat_completions(req: ChatRequest) -> Dict[str, Any]:
     decision = router.route_message(user_msg)
 
     if decision["route"] == "llm":
-        content = llm_client.chat([m.dict() for m in req.messages])
+        try:
+            content = llm_client.chat([m.dict() for m in req.messages])
+        except Exception as e:
+            log.error("LLM chat failed: %s", e)
+            return build_openai_response(f"[LLM error] {e}")
         return build_openai_response(content)
 
     if decision["route"] == "smartsearch":

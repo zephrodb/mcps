@@ -1,132 +1,88 @@
+version: 1.0.0
+
 llm:
-  endpoint: http://192.168.0.85:1234
-  model: lmstudio
-  timeout: 600
+  endpoint: "http://192.168.0.184:1234"
+  model: "nanbeige-4.1-python-deepthink-3b"
+  timeout: 180
 
-smartsearch:
-  enabled: true
-  endpoint: http://mcp-smartsearch:9000/mcp
-
-mcp_servers:
-  proxmoxadv:
-    type: mcpo
-    endpoint: http://mcp-proxmox-adv:8811
-    timeout: 60
-
-  openwrtadv:
-    type: mcpo
-    endpoint: http://mcp-openwrtadv:8812
-    timeout: 60
-
-  unifi:
-    type: http
-    endpoint: http://mcp-unifi:3000
-    timeout: 60
-
-  grafana:
-    type: http
-    endpoint: http://192.168.0.66:8000
-    timeout: 60
-
-tools:
-  proxmoxadv:
-    mcp_server: proxmoxadv
-    default_method: get_vms
+servers:
+  # Proxmox Server Configuration
+  proxmox:
+    mcp_server: proxmox-adv
+    default_method: list_nodes
     methods:
-      - get_nodes
-      - get_node_status
-      - get_vms
-      - create_vm
-      - execute_vm_command
+      - list_nodes
+      - list_vms
+      - get_vm_status
       - start_vm
       - stop_vm
+      - reboot_vm
       - shutdown_vm
-      - reset_vm
       - delete_vm
-      - get_storage
-      - get_cluster_status
-      - get_containers
-      - start_container
-      - stop_container
-      - restart_container
-      - update_container_resources
-      - create_container
-      - delete_container
-      - get_container_config
-      - get_container_ip
-      - list_snapshots
-      - create_snapshot
-      - delete_snapshot
-      - rollback_snapshot
-      - list_isos
-      - list_templates
-      - download_iso
-      - delete_iso
-      - list_backups
-      - create_backup
-      - delete_backup
-      - restore_backup
+      - get_node_status
+      - list_node_resources
     aliases:
       - proxmox
       - pve
-      - virtual machines
       - vm
-      - vms
-      - container
-      - containers
-      - lxc
       - node
-      - nodes
-      - snapshot
-      - snapshots
-      - iso
-      - isos
-      - template
-      - templates
-      - backup
-      - backups
-      - storage
+      - virtual machine
 
-  openwrtadv:
+  # OpenWRT Server Configuration
+  openwrt:
     mcp_server: openwrtadv
-    default_method: openwrt_get_system_info
+    default_method: get_status
     methods:
-      - openwrt_get_system_info
-      - openwrt_execute_command
-      - openwrt_get_wifi_status
-      - openwrt_list_dhcp_leases
-      - openwrt_get_firewall_rules
-      - openwrt_restart_interface
-      - openwrt_read_config
-      - openwrt_test_connection
-      - openwrt_file_list
-      - openwrt_file_read
-      - openwrt_wifi_control
-      - openwrt_wifi_get_interfaces
-      - openwrt_wifi_get_clients
-      - openwrt_opkg_list_installed
-      - openwrt_opkg_install
-      - openwrt_opkg_remove
+      - get_status
+      - get_network_info
+      - get_wireless_info
+      - get_dhcp_leases
+      - get_firewall_rules
+      - add_firewall_rule
+      - delete_firewall_rule
+      - enable_wifi
+      - disable_wifi
+      - reboot_device
+      - get_system_info
+      - restart_service
+      - stop_service
+      - start_service
     aliases:
       - openwrt
       - router
-      - wifi router
+      - network
+      - wifi
       - firewall
-      - wifi status
-      - clients
       - dhcp
-      - packages
-      - opkg
 
+  # Unifi Network Manager Configuration
   unifi:
     mcp_server: unifi
-    default_method: list_devices
+    default_method: get_site_sysinfo
     methods:
+      - get_site_sysinfo
       - list_devices
       - list_clients
-      - list_aps
-      - poe_on
-      - poe_off
+      - list_wlan_groups
+      - list_access_points
+      - list_switches
+      - get_device_info
+      - get_client_info
+      - get_ap_group_info
+      - get_switch_info
+      - enable_device
+      - disable_device
+      - reboot_device
+      - get_statistics
+      - create_dynamic_group
+      - delete_dynamic_group
+      - update_dynamic_group
+      - set_client_nickname
+      - create_wlan_group
+      - delete_wlan_group
+      - enable_wlan_group
+      - disable_wlan_group
+      - poe_cycle
       - poe_toggle
     aliases:
       - unifi
@@ -135,13 +91,15 @@ tools:
       - switch
       - poe
 
+  # Grafana Server Configuration
   grafana:
     mcp_server: grafana
-     default_method: search_dashboards
-     methods:
-       - search_dashboards
-       - get_dashboard_by_uid
-       - query_prometheus
+    default_method: search_dashboards
+    methods:
+      - search_dashboards
+      - get_dashboard_by_uid
+      - query_prometheus
+    aliases:
       - dashboards
       - graphs
       - metrics

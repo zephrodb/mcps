@@ -1,3 +1,10 @@
 {
-    "lmstudio.baseUrl": "http://192.168.0.85:1234"
+    "lmstudio.baseUrl": "http://192.168.0.184:1234",
+    "lmstudio-copilot.terminalToolTimeout": 3000000,
+    "chat.tools.terminal.autoApprove": {
+        "pct": true
+    },
+    "github.copilot.llm-gateway.serverUrl": "http://192.168.0.91:8869",
+    "github.copilot.llm-gateway.apiKey": "dummy",
+    "github.copilot.llm-gateway.requestTimeout": 600000
 }
